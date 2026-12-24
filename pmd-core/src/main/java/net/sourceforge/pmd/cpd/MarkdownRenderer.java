@@ -103,10 +103,16 @@ public class MarkdownRenderer implements CPDReportRenderer {
             final int codeFenceLength = calculateFenceLength();
             String codeFence = StringUtils.repeat("`", codeFenceLength);
 
+            String code = source.toString();
+            if (!code.endsWith("\n")) {
+                // the last line of a file might not end with a line break
+                code = code.concat("\n");
+            }
+
             final String codeBlock =
                     codeFence.concat(highlightLanguage)
                              .concat("\n")
-                             .concat(source.toString())
+                             .concat(code)
                              .concat(codeFence);
             return StringUtils.wrap(codeBlock, "\n");
         }

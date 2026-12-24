@@ -77,4 +77,11 @@ class MarkdownRendererTest {
         assertEquals(expectedReport, report);
     }
 
+    @Test
+    void testCodeFenceIsClosedOnItsOwnLineWithoutFinalLineBreak() {
+        String expected = "\n```java\nclass Foo {\n}\n```\n";
+        assertEquals(expected, new MarkdownRenderer.MarkdownCodeBlock("class Foo {\n}\n", "java").toString());
+        assertEquals(expected, new MarkdownRenderer.MarkdownCodeBlock("class Foo {\n}", "java").toString());
+    }
+
 }
