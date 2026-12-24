@@ -346,6 +346,25 @@ class XMLRendererTest {
         assertDoesNotThrow(() -> documentBuilder.parse(new InputSource(new StringReader(report))));
     }
 
+    @Test
+    void invalidXmlCharactersInError() throws Exception {
+        FileId fileId = FileId.fromPathLikeString("file1.txt");
+        Report.ProcessingError processingError = new Report.ProcessingError(
+                new LexException(1, 2, fileId, "token recognition error at: '\0'", null),
+                fileId);
+        CPDReportRenderer renderer = new XMLRenderer();
+        StringWriter sw = new StringWriter();
+        renderer.render(new CpdTestUtils.CpdReportBuilder().addProcessingError(processingError).build(), sw);
+        String report = sw.toString();
+        assertReportIsValidSchema(report);
+
+        Document doc = XmlUtil.newDocumentBuilderFactory().newDocumentBuilder()
+                .parse(new InputSource(new StringReader(report)));
+        Node error = doc.getElementsByTagName("error").item(0);
+        assertEquals(processingError.getMsg().replace("\0", ""),
+                error.getAttributes().getNamedItem("msg").getNodeValue());
+    }
+
     private static void assertReportIsValidSchema(String report) throws SAXException, ParserConfigurationException, IOException {
         SchemaFactory schemaFactory = XmlUtil.newSchemaFactory();
         Schema schema = schemaFactory.newSchema(new StreamSource(XMLRenderer.class.getResourceAsStream("/cpd-report_1_0_0.xsd")));

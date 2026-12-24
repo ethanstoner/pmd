@@ -194,12 +194,12 @@ public class XMLRenderer extends AbstractIncrementingRenderer {
                 writeNewLine();
                 xmlWriter.writeStartElement("error");
                 xmlWriter.writeAttribute("filename", determineFileName(pe.getFileId()));
-                xmlWriter.writeAttribute("msg", pe.getMsg());
+                xmlWriter.writeAttribute("msg", StringUtil.removedInvalidXml10Characters(pe.getMsg()));
                 writeNewLine();
 
                 // in case the message contains itself some CDATA sections, they need to be handled
                 // in order to not produce invalid XML...
-                String detail = pe.getDetail();
+                String detail = StringUtil.removedInvalidXml10Characters(pe.getDetail());
                 // split "]]>" into "]]" and ">" into two cdata sections
                 detail = detail.replace("]]>", "]]]]><![CDATA[>");
 
@@ -215,7 +215,7 @@ public class XMLRenderer extends AbstractIncrementingRenderer {
                     xmlWriter.writeStartElement("suppressedviolation");
                     xmlWriter.writeAttribute("filename", determineFileName(s.getRuleViolation().getFileId()));
                     xmlWriter.writeAttribute("suppressiontype", s.getSuppressor().getId().toLowerCase(Locale.ROOT));
-                    xmlWriter.writeAttribute("msg", s.getRuleViolation().getDescription());
+                    xmlWriter.writeAttribute("msg", StringUtil.removedInvalidXml10Characters(s.getRuleViolation().getDescription()));
                     xmlWriter.writeAttribute("usermsg", s.getUserMessage() == null ? "" : s.getUserMessage());
                     xmlWriter.writeEndElement();
                 }

@@ -35,7 +35,9 @@ import net.sourceforge.pmd.lang.document.TextRange2d;
 import net.sourceforge.pmd.reporting.Report;
 import net.sourceforge.pmd.reporting.Report.ConfigurationError;
 import net.sourceforge.pmd.reporting.Report.ProcessingError;
+import net.sourceforge.pmd.reporting.Report.SuppressedViolation;
 import net.sourceforge.pmd.reporting.RuleViolation;
+import net.sourceforge.pmd.reporting.ViolationSuppressor;
 import net.sourceforge.pmd.util.internal.xml.XmlUtil;
 
 class XMLRendererTest extends AbstractRendererTest {
@@ -174,6 +176,32 @@ class XMLRendererTest extends AbstractRendererTest {
 
         DocumentBuilder documentBuilder = XmlUtil.newDocumentBuilderFactory().newDocumentBuilder();
         assertDoesNotThrow(() -> documentBuilder.parse(new InputSource(new StringReader(result))));
+    }
+
+    @Test
+    void invalidXmlCharactersInError() throws Exception {
+        ProcessingError processingError = new ProcessingError(new ParseException("token recognition error at: '\0'"),
+                FileId.fromPathLikeString("dummy.txt"));
+        String result = renderReport(getRenderer(), it -> it.onError(processingError), StandardCharsets.UTF_8);
+
+        assertEquals(processingError.getMsg().replace("\0", ""), parseMsgAttribute(result, "error"));
+    }
+
+    @Test
+    void invalidXmlCharactersInSuppressedViolation() throws Exception {
+        Renderer renderer = getRenderer();
+        renderer.setShowSuppressedViolations(true);
+        SuppressedViolation suppressed = new SuppressedViolation(
+                createRuleViolation("The String literal \"\0\" appears..."), ViolationSuppressor.NOPMD_COMMENT_SUPPRESSOR, null);
+        String result = renderReport(renderer, it -> it.onSuppressedRuleViolation(suppressed), StandardCharsets.UTF_8);
+
+        assertEquals("The String literal \"\" appears...", parseMsgAttribute(result, "suppressedviolation"));
+    }
+
+    private static String parseMsgAttribute(String report, String elementName) throws Exception {
+        Document doc = XmlUtil.newDocumentBuilderFactory().newDocumentBuilder()
+                .parse(new InputSource(new StringReader(report)));
+        return doc.getElementsByTagName(elementName).item(0).getAttributes().getNamedItem("msg").getNodeValue();
     }
 
     private String renderTempFile(Renderer renderer, Report report, Charset expectedCharset) throws IOException {

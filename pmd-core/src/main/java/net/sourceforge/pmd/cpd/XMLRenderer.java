@@ -145,8 +145,8 @@ public final class XMLRenderer implements CPDReportRenderer {
             for (Report.ProcessingError error : report.getProcessingErrors()) {
                 Element errorElt = doc.createElementNS(NAMESPACE_URI, "error");
                 errorElt.setAttribute("filename", report.getDisplayName(error.getFileId()));
-                errorElt.setAttribute("msg", error.getMsg());
-                errorElt.setTextContent(error.getDetail());
+                errorElt.setAttribute("msg", StringUtil.removedInvalidXml10Characters(error.getMsg()));
+                errorElt.setTextContent(StringUtil.removedInvalidXml10Characters(error.getDetail()));
                 root.appendChild(errorElt);
             }
         }
